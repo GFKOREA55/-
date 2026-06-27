@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>TasteFinder | 나만의 모바일 맛집 도감</title>
+  
+  <!-- 🎨 테일윈드 CSS CDN 로드 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 폰트 로드: Outfit & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <!-- 🛠️ 루사이드 아이콘 CDN 로드 -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    // 테일윈드 다크모드 및 색상 커스텀 설정
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            background: '#090a0f',
+            cardBg: 'rgba(17, 18, 25, 0.65)',
+            neonViolet: '#8b5cf6',
+            neonCyan: '#06b6d4',
+            neonPink: '#ec4899',
+          },
+          backgroundImage: {
+            'gradient-neon': 'linear-gradient(90deg, #8b5cf6 0%, #06b6d4 100%)',
+            'gradient-dark': 'linear-gradient(135deg, #090a0f 0%, #151622 100%)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      color: #f8fafc;
+      background-color: #090a0f;
+      font-family: 'Outfit', 'Noto Sans KR', sans-serif;
+      overflow-x: hidden;
+    }
+    
+    .glass-effect {
+      background: rgba(17, 18, 25, 0.65);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    
+    .glass-effect-strong {
+      background: rgba(10, 11, 18, 0.85);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .text-gradient-neon {
+      background: linear-gradient(135deg, #a78bfa 0%, #22d3ee 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .text-gradient-pink {
+      background: linear-gradient(135deg, #f472b6 0%, #db2777 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .bg-glow-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.12;
+    }
+
+    .card-enter-anim {
+      animation: cardSlideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    
+    @keyframes cardSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen relative flex flex-col pb-20">
+
+  <!-- 네온 구체 배경 -->
+  <div class="bg-glow-orb w-[300px] h-[300px] bg-neonViolet top-[-100px] left-[-50px] sm:w-[450px] sm:h-[450px]"></div>
+  <div class="bg-glow-orb w-[250px] h-[250px] bg-neonCyan bottom-[10%] right-[-50px] sm:w-[400px] sm:h-[400px]"></div>
+
+  <!-- 1. 상단 네비게이션 헤더 -->
+  <header class="sticky top-0 z-50 w-full glass-effect px-4 py-3 border-b border-white/5">
+    <div class="max-w-4xl mx-auto flex items-center justify-between">
+      <div class="flex items-center space-x-2">
+        <div class="bg-gradient-neon p-2 rounded-xl flex items-center justify-center shadow-lg">
+          <i data-lucide="flame" class="w-5 h-5 text-white animate-pulse"></i>
+        </div>
+        <span class="text-xl font-extrabold tracking-wider text-gradient-neon">TasteFinder</span>
+      </div>
+      
+      <!-- 연결 상태 피드백 표시등 & 설정 아이콘 -->
+      <div class="flex items-center space-x-2">
+        <span id="connection-status-dot" class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" title="구글 시트 미연결"></span>
+        <button onclick="toggleSettingsModal(true)" class="p-2 bg-white/5 rounded-xl border border-white/10 hover:bg-white/10 text-slate-400 hover:text-white transition-colors">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. 메인 페이지 컨테이너 -->
+  <div id="main-view" class="max-w-4xl mx-auto w-full px-4 py-6 space-y-6">
+    
+    <div class="text-center py-4">
+      <span class="inline-flex items-center space-x-1 bg-white/5 border border-white/10 px-3 py-1 rounded-full text-xs font-semibold text-neonCyan mb-3">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5 mr-1"></i>
+        구글 시트 자동 동기화 맛집 도감
+      </span>
+      <h1 class="text-3xl font-black text-white">오늘 먹은 <span class="text-gradient-neon">최고의 맛집</span></h1>
+    </div>
+
+    <!-- 대시보드 통계 카드 -->
+    <div class="grid grid-cols-2 gap-4">
+      <div class="glass-effect rounded-2xl p-4 flex items-center space-x-3.5">
+        <div class="bg-neonCyan/10 p-2.5 rounded-xl text-neonCyan">
+          <i data-lucide="utensils" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <p class="text-xs text-slate-400 font-medium">등록된 식당</p>
+          <p id="total-count-label" class="text-xl font-black text-white">0개</p>
+        </div>
+      </div>
+      
+      <div class="glass-effect rounded-2xl p-4 flex items-center space-x-3.5">
+        <div class="bg-neonPink/10 p-2.5 rounded-xl text-neonPink">
+          <i data-lucide="wallet" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <p class="text-xs text-slate-400 font-medium">누적 지출 금액</p>
+          <p id="total-price-label" class="text-xl font-black text-gradient-pink">0원</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 검색창 및 새로고침 -->
+    <div class="flex items-center gap-3">
+      <div class="relative flex-grow">
+        <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-500"></i>
+        <input
+          type="text"
+          id="search-input"
+          oninput="renderList()"
+          placeholder="식당 이름, 음식 이름, 주소 검색..."
+          class="w-full bg-[#111219] text-white pl-10 pr-4 py-3 rounded-xl border border-white/10 focus:border-neonCyan outline-none text-sm transition-all"
+        />
+      </div>
+      <button onclick="loadDataFromServer()" class="bg-white/5 border border-white/10 p-3 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white transition-all">
+        <i data-lucide="refresh-cw" id="refresh-icon" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- 맛집 리스트 영역 -->
+    <div id="list-container" class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+      <!-- 카드가 로딩됨 -->
+    </div>
+  </div>
+
+  <!-- 3. 맛집 추가 뷰 (기본 숨김) -->
+  <div id="add-view" class="max-w-lg mx-auto w-full px-4 py-6 hidden space-y-6">
+    <button onclick="switchView('main')" class="flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors">
+      <i data-lucide="arrow-left" class="w-4 h-4"></i>
+      <span>목록으로 돌아가기</span>
+    </button>
+
+    <div>
+      <h2 class="text-2xl font-extrabold text-white flex items-center gap-2">
+        <i data-lucide="sparkles" class="text-neonCyan"></i>
+        <span>새로운 맛집 등록</span>
+      </h2>
+      <p class="text-xs text-slate-400 mt-1">식당 정보를 수기로 작성하여 바로 구글 스프레드시트에 기입합니다.</p>
+    </div>
+
+    <form onsubmit="handleFormSubmit(event)" class="space-y-5">
+      <!-- 사진 촬영 및 미리보기 -->
+      <div>
+        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">음식 사진 촬영 또는 선택</label>
+        <input type="file" id="file-input" accept="image/*" capture="environment" onchange="previewImage(event)" class="hidden" />
+        <div onclick="document.getElementById('file-input').click()" class="relative h-44 rounded-2xl border-2 border-dashed border-white/10 bg-[#111219] hover:bg-[#161722] hover:border-neonCyan/50 flex flex-col items-center justify-center cursor-pointer transition-all duration-300 overflow-hidden shadow-inner group">
+          <div id="preview-placeholder" class="text-center p-6 flex flex-col items-center justify-center">
+            <div class="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mb-2.5">
+              <i data-lucide="camera" class="w-5 h-5 text-slate-400"></i>
+            </div>
+            <p class="text-sm font-semibold text-white">터치하여 사진 촬영 / 갤러리 선택</p>
+          </div>
+          <img id="preview-img" src="" alt="미리보기" class="hidden w-full h-full object-cover" />
+        </div>
+      </div>
+
+      <!-- 식당 이름 -->
+      <div>
+        <label class="block text-xs font-bold text-slate-300 tracking-wider mb-1.5 flex items-center gap-1.5">
+          <i data-lucide="utensils" class="w-3.5 h-3.5 text-neonCyan"></i>
+          식당 이름 <span class="text-neonPink">*</span>
+        </label>
+        <input type="text" id="form-restaurant" required placeholder="예: 광명 흥두깨 칼국수 집" class="w-full bg-[#111219] text-white px-4 py-3 rounded-xl border border-white/10 focus:border-neonCyan outline-none text-sm transition-all focus:shadow-md" />
+      </div>
+
+      <!-- 주소 -->
+      <div>
+        <label class="block text-xs font-bold text-slate-300 tracking-wider mb-1.5 flex items-center gap-1.5">
+          <i data-lucide="map-pin" class="w-3.5 h-3.5 text-neonCyan"></i>
+          주소 <span class="text-neonPink">*</span>
+        </label>
+        <input type="text" id="form-address" required placeholder="예: 경기 광명시 오리로964번길 17" class="w-full bg-[#111219] text-white px-4 py-3 rounded-xl border border-white/10 focus:border-neonCyan outline-none text-sm transition-all focus:shadow-md" />
+      </div>
+
+      <!-- 음식 이름 -->
+      <div>
+        <label class="block text-xs font-bold text-slate-300 tracking-wider mb-1.5">음식 이름 <span class="text-neonPink">*</span></label>
+        <input type="text" id="form-food" required placeholder="예: 손칼국수" class="w-full bg-[#111219] text-white px-4 py-3 rounded-xl border border-white/10 focus:border-neonCyan outline-none text-sm transition-all focus:shadow-md" />
+      </div>
+
+      <!-- 금액 & 연락처 -->
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-300 tracking-wider mb-1.5">금액 (원)</label>
+          <input type="number" id="form-price" inputmode="numeric" placeholder="예: 6000" class="w-full bg-[#111219] text-white px-4 py-3 rounded-xl border border-white/10 focus:border-neonCyan outline-none text-sm transition-all focus:shadow-md" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-300 tracking-wider mb-1.5">연락처</label>
+          <input type="tel" id="form-phone" placeholder="예: 02-2611-3000" class="w-full bg-[#111219] text-white px-4 py-3 rounded-xl border border-white/10 focus:border-neonCyan outline-none text-sm transition-all focus:shadow-md" />
+        </div>
+      </div>
+
+
+      <!-- 한 줄 후기 -->
+      <div>
+        <label class="block text-xs font-bold text-slate-300 tracking-wider mb-1.5 flex items-center gap-1.5">
+          <i data-lucide="message-square" class="w-3.5 h-3.5 text-neonCyan"></i>
+          한 줄 후기
+        </label>
+        <textarea id="form-review" rows="3" placeholder="예: 국물과 고명 조화가 훌륭합니다." class="w-full bg-[#111219] text-white px-4 py-3 rounded-xl border border-white/10 focus:border-neonCyan outline-none text-sm transition-all focus:shadow-md resize-none"></textarea>
+      </div>
+
+      <button type="submit" id="submit-btn" class="w-full relative group active:scale-[0.98] transition-transform">
+        <div class="absolute -inset-0.5 bg-gradient-neon rounded-xl blur-sm opacity-75"></div>
+        <div class="relative w-full bg-[#111219] text-white font-bold py-3.5 rounded-xl border border-white/10 flex items-center justify-center gap-2">
+          <i data-lucide="check-circle" class="w-5 h-5 text-neonCyan"></i>
+          <span>맛집 도감에 추가하기</span>
+        </div>
+      </button>
+    </form>
+  </div>
+
+  <!-- 4. 하단 고정 우측 플로팅 맛집 추가 단추 -->
+  <div id="fab-container" class="fixed bottom-6 right-6 z-40">
+    <button onclick="switchView('add')" class="relative group focus:outline-none">
+      <div class="absolute -inset-1 bg-gradient-neon rounded-full blur-md opacity-75 animate-pulse"></div>
+      <div class="relative flex items-center justify-center w-14 h-14 bg-[#111219] hover:bg-[#161722] text-white rounded-full border border-white/10 shadow-lg">
+        <i data-lucide="plus" class="w-7 h-7 text-neonCyan"></i>
+      </div>
+    </button>
+  </div>
+
+  <!-- ⚙️ 5. 구글 연동 주소 입력 설정 모달 (이제 첫 기동 시 강제 팝업되지 않음) -->
+  <div id="settings-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm hidden">
+    <div class="glass-effect-strong rounded-3xl p-6 max-w-sm w-full border-white/10 shadow-neon-strong space-y-4">
+      <div>
+        <h3 class="text-lg font-bold text-white flex items-center gap-1.5">
+          <i data-lucide="link" class="text-neonCyan"></i>
+          구글 시트 연동 설정
+        </h3>
+        <p class="text-xs text-slate-400 mt-1">구글 Apps Script 웹 앱 URL 주소를 확인하거나 변경할 수 있습니다.</p>
+      </div>
+      
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">GOOGLE APPS SCRIPT URL</label>
+          <input type="text" id="settings-gas-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-[#111219] text-white px-3 py-2.5 rounded-lg border border-white/10 focus:border-neonCyan outline-none text-xs" />
+        </div>
+        
+        <div id="test-result-box" class="hidden text-[11px] px-3 py-2 rounded-lg font-bold"></div>
+      </div>
+      
+      <div class="flex flex-col gap-2 pt-2">
+        <button onclick="testConnection()" id="btn-test" class="w-full py-2.5 bg-white/5 border border-white/10 hover:bg-white/10 text-xs font-bold text-neonCyan rounded-xl transition-all flex items-center justify-center gap-1">
+          <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+          <span>구글 시트 연결 테스트</span>
+        </button>
+        
+        <div class="flex items-center gap-3">
+          <button onclick="toggleSettingsModal(false)" class="flex-1 py-2.5 bg-white/5 border border-white/10 hover:bg-white/10 text-xs font-bold text-slate-300 rounded-xl transition-all">닫기</button>
+          <button onclick="saveSettings()" class="flex-1 py-2.5 bg-gradient-neon text-white text-xs font-bold rounded-xl transition-all shadow-md">저장하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 💾 6. 로딩 및 성공 토스트 팝업 모달 -->
+  <div id="status-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs hidden">
+    <div class="glass-effect rounded-2xl p-6 max-w-xs text-center border-white/15">
+      <div id="status-loading" class="flex flex-col items-center justify-center space-y-3">
+        <i data-lucide="loader-2" class="w-10 h-10 text-neonCyan animate-spin"></i>
+        <p id="status-loading-text" class="text-sm text-slate-300">구글 서버와 통신 중...</p>
+      </div>
+      
+      <div id="status-success" class="hidden flex flex-col items-center justify-center space-y-3">
+        <i data-lucide="check-circle-2" class="w-10 h-10 text-neonCyan animate-bounce"></i>
+        <p class="text-sm text-white font-bold">저장 완료!</p>
+        <p class="text-[11px] text-slate-400">구글 스프레드시트에 기입되었습니다.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⌨️ 자바스크립트 비즈니스 로직 -->
+  <script>
+    let foodsData = [];
+    let base64Image = "";
+
+    // 💡 [핵심 패치]: 구글 배포 API 주소를 코드 내부에 기본값으로 완벽히 내장합니다.
+    // 사용자가 이전에 발급받은 실제 구글 스프레드시트 연동용 Apps Script 웹앱 주소입니다.
+    const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbwI-jl6IpXFmGpX9fij4BqhbjQ1AXhF3oTJaJzRqGzddOQxv3S9__RINaQkyFNeq22ONQ/exec";
+    
+    // 💡 [버그 수정 v2]: localStorage 키를 'gasUrl_v2'로 업그레이드합니다.
+    // 이전에 /taste 경로에서 저장했던 구버전 구글 주소('gasUrl' 키)가
+    // 스마트폰 브라우저에 남아있어 별점이 누락되던 문제를 해결합니다.
+    // 같은 도메인(gfkorea55.github.io)의 모든 경로가 localStorage를 공유하기 때문에
+    // 키 이름을 바꿔서 구버전 캐시를 무효화합니다.
+    localStorage.removeItem('gasUrl'); // 구버전 캐시 자동 청소
+    let gasUrl = localStorage.getItem('gasUrl_v2') || DEFAULT_GAS_URL;
+
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      document.getElementById('settings-gas-url').value = gasUrl;
+
+      // 기본으로 지정된 구글 시트 API 주소로 뒤에서 바로 실시간 통신 및 데이터 로딩을 수행합니다.
+      validateConnectionAndLoad();
+      
+
+    });
+
+    // 상단 연동 신호등 업데이트
+    function updateStatusDot(isConnected) {
+      const dot = document.getElementById('connection-status-dot');
+      if (isConnected) {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]";
+        dot.title = "구글 시트 연동 정상 작동 중";
+      } else {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shadow-[0_0_8px_#f43f5e]";
+        dot.title = "구글 시트 미연결 또는 오류";
+      }
+    }
+
+    // 뷰 탭 전환
+    function switchView(view) {
+      if (view === 'main') {
+        document.getElementById('main-view').classList.remove('hidden');
+        document.getElementById('add-view').classList.add('hidden');
+        document.getElementById('fab-container').classList.remove('hidden');
+      } else {
+        document.getElementById('main-view').classList.add('hidden');
+        document.getElementById('add-view').classList.remove('hidden');
+        document.getElementById('fab-container').classList.add('hidden');
+        resetForm();
+      }
+    }
+
+    // 설정 모달 열고 닫기
+    function toggleSettingsModal(show) {
+      const modal = document.getElementById('settings-modal');
+      if (show) {
+        document.getElementById('test-result-box').classList.add('hidden');
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    // 구글 시트 실시간 연결 검증 테스트
+    async function testConnection() {
+      const url = document.getElementById('settings-gas-url').value.trim();
+      const testBtn = document.getElementById('btn-test');
+      const resultBox = document.getElementById('test-result-box');
+
+      if (!url || !url.startsWith('https://script.google.com/')) {
+        resultBox.innerText = "❌ 올바른 구글 Apps Script URL이 아닙니다.";
+        resultBox.className = "text-[11px] px-3 py-2 rounded-lg font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20";
+        resultBox.classList.remove('hidden');
+        return;
+      }
+
+      testBtn.disabled = true;
+      testBtn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>테스트 중...</span>`;
+      lucide.createIcons();
+
+      try {
+        const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+        const json = await res.json();
+
+        if (json.success !== undefined) {
+          resultBox.innerText = "⚡ 연결 성공! 구글 시트가 정상 반응합니다.";
+          resultBox.className = "text-[11px] px-3 py-2 rounded-lg font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+        } else {
+          throw new Error('응답 형식 이상');
+        }
+      } catch (err) {
+        console.error(err);
+        resultBox.innerText = "❌ 연결 실패. 스크립트 배포 시 권한을 '모든 사용자(Anyone)'로 했는지 확인하세요.";
+        resultBox.className = "text-[11px] px-3 py-2 rounded-lg font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20";
+      } finally {
+        resultBox.classList.remove('hidden');
+        testBtn.disabled = false;
+        testBtn.innerHTML = `<i data-lucide="activity" class="w-3.5 h-3.5"></i><span>구글 시트 연결 테스트</span>`;
+        lucide.createIcons();
+      }
+    }
+
+    // 설정 변경 저장 (v2 키 사용)
+    function saveSettings() {
+      const url = document.getElementById('settings-gas-url').value.trim();
+      if (!url) {
+        alert('구글 Apps Script URL을 입력해 주세요.');
+        return;
+      }
+      
+      gasUrl = url;
+      localStorage.setItem('gasUrl_v2', url); // v2 키로 저장
+      toggleSettingsModal(false);
+      validateConnectionAndLoad();
+    }
+
+    // 연결 검증 후 갱신
+    async function validateConnectionAndLoad() {
+      try {
+        await loadDataFromServer();
+        updateStatusDot(true);
+      } catch (err) {
+        updateStatusDot(false);
+      }
+    }
+
+    // 사진 썸네일 미리보기
+    function previewImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        base64Image = e.target.result;
+        
+        document.getElementById('preview-img').src = e.target.result;
+        document.getElementById('preview-img').classList.remove('hidden');
+        document.getElementById('preview-placeholder').classList.add('hidden');
+      }
+      reader.readAsDataURL(file);
+    }
+
+
+
+    // 구글 서버 목록 GET 호출
+    async function loadDataFromServer() {
+      if (!gasUrl) return Promise.reject('주소 없음');
+
+      const refreshIcon = document.getElementById('refresh-icon');
+      refreshIcon.classList.add('animate-spin');
+
+      try {
+        const response = await fetch(gasUrl, {
+          method: 'GET',
+          cache: 'no-store'
+        });
+        
+        if (!response.ok) throw new Error('서버 통신 장애');
+        
+        const result = await response.json();
+        
+        if (result.success) {
+          foodsData = result.data || [];
+          renderList();
+          return true;
+        } else {
+          throw new Error(result.error || '로드 실패');
+        }
+      } catch (err) {
+        console.error(err);
+        throw err;
+      } finally {
+        refreshIcon.classList.remove('animate-spin');
+      }
+    }
+
+    // 맛집 카드 생성 및 화면 렌더링
+    // 💡 [핵심 수정]: 구글 시트에 깨진 데이터(숫자, 날짜 등)가 섞여 있어도
+    //    앱이 절대 멈추지 않도록 모든 필드를 String()으로 안전 변환합니다.
+    function renderList() {
+      const container = document.getElementById('list-container');
+      const searchQuery = document.getElementById('search-input').value.toLowerCase();
+      
+      container.innerHTML = "";
+      
+      let totalPrice = 0;
+
+      // 💡 [버그 수정]: String()으로 감싸서 숫자/날짜/undefined 등 어떤 값이 와도
+      //    toLowerCase()가 에러 없이 안전하게 동작합니다.
+      const filtered = foodsData.filter(food => {
+        const name = String(food.restaurantName || '').toLowerCase();
+        const foodN = String(food.foodName || '').toLowerCase();
+        const addr = String(food.address || '').toLowerCase();
+        return (
+          name.includes(searchQuery) ||
+          foodN.includes(searchQuery) ||
+          addr.includes(searchQuery)
+        );
+      });
+
+      foodsData.forEach(food => {
+        if (food.price) {
+          const num = parseInt(String(food.price).replace(/[^0-9]/g, ''), 10);
+          totalPrice += isNaN(num) ? 0 : num;
+        }
+      });
+
+      document.getElementById('total-count-label').innerText = foodsData.length + "개";
+      document.getElementById('total-price-label').innerText = totalPrice.toLocaleString() + "원";
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full text-center py-16 glass-effect rounded-2xl p-6 border-dashed">
+            <span class="text-4xl block mb-2">🔍</span>
+            <h4 class="font-bold text-white mb-1">해당되는 맛집이 없습니다</h4>
+            <p class="text-xs text-slate-500">우측 하단의 [+] 버튼을 눌러 첫 번째 맛집을 추가해 보세요!</p>
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach((food, index) => {
+        // 💡 모든 필드를 String()으로 안전하게 변환하여 사용합니다.
+        const restaurantName = String(food.restaurantName || '');
+        const foodName = String(food.foodName || '');
+        const address = String(food.address || '');
+        const phone = String(food.phone || '');
+        const review = String(food.review || '');
+        const imageUrl = String(food.imageUrl || '');
+        const createdAt = String(food.createdAt || '');
+        const ratingVal = food.rating ? parseFloat(food.rating) : 0.0;
+        const formattedPrice = food.price ? parseInt(String(food.price), 10).toLocaleString() + '원' : '가격 정보 없음';
+        
+        const card = document.createElement('div');
+        card.className = "card-enter-anim glass-effect rounded-2xl overflow-hidden hover:border-white/15 transition-all duration-300 shadow-md flex flex-col";
+        card.style.animationDelay = (index * 0.05) + "s";
+        
+        const mapUrl = `https://map.kakao.com/?q=${encodeURIComponent(address + ' ' + restaurantName)}`;
+
+        const imageHtml = imageUrl 
+          ? `<img src="${imageUrl}" alt="${foodName}" class="w-full h-full object-cover" loading="lazy" />`
+          : `<div class="w-full h-full bg-gradient-to-br from-indigo-950 to-purple-950 flex flex-col items-center justify-center text-slate-500">
+               <span class="text-3xl mb-1">🍽️</span>
+               <span class="text-[10px] text-slate-400">사진 없음</span>
+             </div>`;
+
+        const ratingBadge = ratingVal > 0 
+          ? `<div class="absolute top-3 left-3 bg-black/75 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10 text-[10px] font-bold text-yellow-400 flex items-center gap-0.5">
+               <i data-lucide="star" class="w-3.5 h-3.5 fill-yellow-400 text-yellow-400"></i>
+               <span>${ratingVal.toFixed(1)}</span>
+             </div>`
+          : "";
+
+        card.innerHTML = `
+          <div class="relative h-40 w-full overflow-hidden bg-slate-900">
+            ${imageHtml}
+            <div class="absolute top-3 right-3 bg-black/75 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10 text-[10px] font-bold text-gradient-neon">
+              ${formattedPrice}
+            </div>
+            ${ratingBadge}
+            <div class="absolute bottom-0 left-0 w-full h-1/3 bg-gradient-to-t from-[#090a0f] to-transparent"></div>
+          </div>
+          
+          <div class="p-4 flex-grow flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex items-center justify-between text-[10px] mb-1">
+                <span class="text-neonCyan font-bold tracking-wider uppercase flex items-center gap-0.5">
+                  <i data-lucide="tag" class="w-3 h-3"></i>
+                  ${restaurantName}
+                </span>
+                <span class="text-slate-500 flex items-center gap-0.5">
+                  <i data-lucide="calendar" class="w-2.5 h-2.5"></i>
+                  ${createdAt ? createdAt.substring(2, 10) : ''}
+                </span>
+              </div>
+              
+              <h3 class="text-base font-bold text-white mb-2 leading-tight">${foodName}</h3>
+              
+              <div class="space-y-1">
+                <a href="${mapUrl}" target="_blank" rel="noopener noreferrer" class="text-xs text-slate-400 hover:text-white flex items-center gap-1.5 transition-colors">
+                  <i data-lucide="map-pin" class="w-3.5 h-3.5 text-neonViolet flex-shrink-0"></i>
+                  <span class="truncate">${address}</span>
+                  <i data-lucide="external-link" class="w-2.5 h-2.5 opacity-50"></i>
+                </a>
+                
+                ${phone ? `
+                  <a href="tel:${phone}" class="text-xs text-slate-400 hover:text-white flex items-center gap-1.5 transition-colors w-max">
+                    <i data-lucide="phone" class="w-3.5 h-3.5 text-neonCyan flex-shrink-0"></i>
+                    <span>${phone}</span>
+                  </a>
+                ` : ""}
+              </div>
+            </div>
+            
+            <div class="border-t border-white/5 pt-2 flex gap-1.5 items-start">
+              <i data-lucide="message-square" class="w-3.5 h-3.5 text-neonPink flex-shrink-0 mt-0.5"></i>
+              <p class="text-xs text-slate-300 italic leading-relaxed">"${review || '작성된 후기가 없습니다.'}"</p>
+            </div>
+          </div>
+        `;
+        
+        container.appendChild(card);
+      });
+
+      lucide.createIcons();
+    }
+
+    // 저장 POST 호출
+    async function handleFormSubmit(event) {
+      event.preventDefault();
+      
+      if (!gasUrl) {
+        alert('구글 연동 설정을 완료해 주세요.');
+        toggleSettingsModal(true);
+        return;
+      }
+
+      const restaurantName = document.getElementById('form-restaurant').value.trim();
+      const address = document.getElementById('form-address').value.trim();
+      const foodName = document.getElementById('form-food').value.trim();
+      const price = document.getElementById('form-price').value.trim();
+      const phone = document.getElementById('form-phone').value.trim();
+      const review = document.getElementById('form-review').value.trim();
+
+      if (!restaurantName || !foodName) {
+        alert('식당 이름과 음식 이름은 필수 입력입니다.');
+        return;
+      }
+
+      toggleStatusModal('loading');
+
+      const submitData = {
+        restaurantName,
+        address,
+        foodName,
+        price,
+        phone,
+        review,
+        image: base64Image,
+        imageName: 'food_' + Date.now() + '.jpg'
+      };
+
+      try {
+        await fetch(gasUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
+          body: JSON.stringify(submitData)
+        });
+
+        toggleStatusModal('success');
+        
+        setTimeout(() => {
+          toggleStatusModal('hide');
+          switchView('main');
+          validateConnectionAndLoad();
+        }, 1800);
+
+      } catch (err) {
+        console.error(err);
+        toggleStatusModal('hide');
+        alert('저장에 실패했습니다. 구글 서버와 공유 설정을 재점검해 주세요.');
+      }
+    }
+
+    // 모달 통제
+    function toggleStatusModal(status) {
+      const modal = document.getElementById('status-modal');
+      const loading = document.getElementById('status-loading');
+      const success = document.getElementById('status-success');
+
+      if (status === 'loading') {
+        modal.classList.remove('hidden');
+        loading.classList.remove('hidden');
+        success.classList.add('hidden');
+      } else if (status === 'success') {
+        modal.classList.remove('hidden');
+        loading.classList.add('hidden');
+        success.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    // 폼 청소
+    function resetForm() {
+      document.getElementById('form-restaurant').value = "";
+      document.getElementById('form-address').value = "";
+      document.getElementById('form-food').value = "";
+      document.getElementById('form-price').value = "";
+      document.getElementById('form-phone').value = "";
+      document.getElementById('form-review').value = "";
+      base64Image = "";
+      document.getElementById('preview-img').src = "";
+      document.getElementById('preview-img').classList.add('hidden');
+      document.getElementById('preview-placeholder').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
